@@ -4,35 +4,38 @@
 /* Implement Pool here */
 class Pool {
 public:
-  template <typename T>
-  T allocate(T const& obj) {
+  Pool(int block_size, int count) :
+    data { new char[block_size*count] }
+  {
+    for (int i{0}; i< count; i++) {
+      free.push_back(data + block_size*i);
+    }
+  }
 
+  ~Pool() {
+    std::destroy_at(data);
   }
 
   template <typename T>
-  T dealicate(T const& obj) {
+  T* allocate() {
+    char* last_block = free.back();
+    free.pop_back();
 
+    new (last_block) T();
+    return reinterpret_cast<T*>(last_block);
   }
 
-private;
+  template <typename T>
+  void deallocate(T* obj) {
+    std::destroy_at(obj);
+    free.push_back(reinterpret_cast<char*>(obj));
+  }
 
+private:
+  char* data;
+
+  std::vector<char*> free;
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
