@@ -8,20 +8,47 @@ public:
   Counted_Pointer() : block{ nullptr } { }
 
   template <typename... Pack>
-  Counted_Pointer(Pack&& ...p) : 
-    block{ new Counted_Block{ T(std::forward<Pack>(p)...}, 1) } {}
+  Counted_Pointer(Pack&& ...p) :
+    block{ new Counted_Block{ T{std::forward<Pack>(p)...}, 1} } {}
 
   Counted_Pointer(Counted_Pointer const& other) { // copy constructor
     if (this == &other) { return; } // cant copy ourselvs
     this->block = other.block;
-    if (other->block != nullptr) {
+    if (other.block != nullptr) {
       block->count++;
     }
   }
 
-  Counted_Pointer(Counted_Pointer& other) {
-    Counted_Pointer(const_cast<Counted_Pointer&>(other));
+  Counted_Pointer(Counted_Pointer& other) :
+    Counted_Pointer{
+      const_cast<Counted_Pointer const&>(other)
+    } { } // other version of copy constructor
+
+  Counted_Pointer(Counted_Pointer&& other) : block{ nullptr } { // move constructor
+    std::swap(*this, other);
   }
+
+  Counted_Pointer& operator=(Counted_Pointer const& other) { // copy assignment
+    this->block = other.block;
+    if (block != nullptr) {
+      block->count++;
+    }
+    return *this;
+  }
+
+  Counted_Pointer& operator=(Counted_Pointer&& other) { // move assignment
+    std::swap(*this, other);
+    return *this;
+  }
+
+  ~Counted_Pointer() { // destructor
+    if (block->count == 1) {
+      delete block;
+      return;
+    }
+    block->count -= 1;
+  }
+
 
   T& operator*() {
     return block->data;
@@ -55,17 +82,10 @@ private:
 };
 
 
-
-
-
-
-
-
-
-
-
-
-
+template <typename T, typename... pack>
+Counted_Pointer<T> make_counted(pack&& ...p) {
+  return Counted_Pointer<T>{ std::forward<pack>(p)... };
+}
 
 
 // Start of testcases (no modification should be needed beyond this point)
