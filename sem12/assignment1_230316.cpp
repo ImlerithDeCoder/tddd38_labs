@@ -1,23 +1,87 @@
-#include <string> #include <cassert>
+#include <string>
+#include <cassert>
+#include <iostream>
 
 // Implement Shared_Pointer here
 template <class T>
 class Shared_Pointer {
 public:
 
+  Shared_Pointer() = default;
 
+  template <class... pack>
+  Shared_Pointer(pack&& ...p) // default constructor
+    : ptr{ new T( std::forward<pack>(p)... ) }, counter{ new int{ 1 } } {}
+
+  Shared_Pointer(Shared_Pointer const& other) // copy constructor
+    : ptr{ other.ptr }, counter{ other.counter } {
+     // now they should point to the same numer, right?
+    if (counter != nullptr) {
+      (*counter)++;
+    }
+  }
+
+  Shared_Pointer(Shared_Pointer& other)
+    : Shared_Pointer{ const_cast<Shared_Pointer const&>(other) }
+  {}
+
+  Shared_Pointer& operator=(Shared_Pointer const& other) { // copy assignment
+    auto tmp = Shared_Pointer{ other };
+    std::swap(this->ptr, tmp.ptr);
+    std::swap(this->counter, tmp.counter);
+    return *this;
+  }
+
+  Shared_Pointer(Shared_Pointer&& other) : ptr{ other.ptr }, counter{ other.counter }{ // move constructor
+    other.ptr = nullptr;
+    other.counter = nullptr;
+  }
+
+  Shared_Pointer& operator=(Shared_Pointer&& other) { // move assignment
+    auto tmp{ Shared_Pointer(std::move(other)) }; // för att undvika att other får o initierat bös på sig, eller om den skulle tilldela sig själv
+    std::swap(this->ptr, tmp.ptr);
+    std::swap(this->counter, tmp.counter);
+    return *this;
+  }
+
+  ~Shared_Pointer() {
+    if (ptr == nullptr) {
+      return;
+
+    } else if (*counter == 1){
+      delete ptr;
+      delete counter;
+      return;
+    }
+    *counter -= 1;
+  }
+
+  T& operator*() const {
+    return *ptr;
+  }
+
+  T* operator->() const {
+    return ptr;
+  }
+
+  int count() const {
+    if (counter != nullptr ) {
+      return *counter;
+    }
+    return 0;
+  }
 
 
 
 private:
 
-  T* ptr;
-  int* count;
+  T* ptr{ nullptr };
+  int* counter{ nullptr };
 };
 
 template <class T, class... pack>
-Shared_Pointer<T> make_shaired(pack&& ...p) {
-  return Shared_Pointer<T>{ std::forward<pack>(p)... };
+Shared_Pointer<T> make_shared(pack&& ...p) {
+  return Shared_Pointer<T>( std::forward<pack>(p)... );
 }
 
 
@@ -43,6 +107,7 @@ int main()
         // Temporarily add one more reference
         {
             // Testing copy constructor
+      
             auto ptr2 = ptr1;
             assert( ptr2.count() == 2 );
 
