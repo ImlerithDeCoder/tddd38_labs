@@ -25,7 +25,7 @@ public:
     } { } // other version of copy constructor
 
   Counted_Pointer(Counted_Pointer&& other) : block{ nullptr } { // move constructor
-    std::swap(*this, other);
+    std::swap(this->block, other.block);
   }
 
   Counted_Pointer& operator=(Counted_Pointer const& other) { // copy assignment
@@ -37,11 +37,14 @@ public:
   }
 
   Counted_Pointer& operator=(Counted_Pointer&& other) { // move assignment
-    std::swap(*this, other);
+    std::swap(this->block, other.block);
     return *this;
   }
 
   ~Counted_Pointer() { // destructor
+    if (block == nullptr) {
+      return;
+    }
     if (block->count == 1) {
       delete block;
       return;
@@ -54,6 +57,10 @@ public:
     return block->data;
   }
 
+  T& operator*() const {
+    return block->data;
+  }
+
   T* operator->() const {
     return &block->data;
   }
@@ -62,7 +69,7 @@ public:
     return &block->data;
   }
 
-  int count() {
+  int count() const {
     if (block != nullptr) {
       return block->count;
     } else {
